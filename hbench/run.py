@@ -33,13 +33,13 @@ def read_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def build_items(rows: list[dict], rewrite_ai: bool, rewrite_human: bool, model: str) -> list[dict]:
+def build_items(rows: list[dict], rewrite_ai: bool, rewrite_human: bool, backend: str, model: str | None) -> list[dict]:
     items = [{"id": r["id"], "condition": r["label"], "source_id": r["id"], "text": r["text"]} for r in rows]
     targets = [r for r in rows if (r["label"] == "ai" and rewrite_ai) or (r["label"] == "human" and rewrite_human)]
     if not targets:
         return items
-    from .rewriter import ClaudeRewriter
-    rw = ClaudeRewriter(model=model)
+    from .rewriter import make_rewriter
+    rw = make_rewriter(backend, model)
     for i, r in enumerate(targets, 1):
         res = rw.rewrite(r["text"])
         print(f"[rewrite {i}/{len(targets)}] {r['id']}: {res['status']}")
@@ -83,11 +83,13 @@ def main() -> None:
     p.add_argument("--detectors", default="roberta,fast_detectgpt,binoculars")
     p.add_argument("--no-rewrite", action="store_true", help="score originals only (no API calls)")
     p.add_argument("--rewrite-human", action="store_true", help="also rewrite human texts (control)")
-    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--rewriter", choices=["claude", "gemini"], default="claude")
+    p.add_argument("--model", default=None, help="model id (default: claude-opus-5-5 or gemini-2.5-flash)")
     a = p.parse_args()
 
     rows = read_jsonl(a.data)
-    items = build_items(rows, rewrite_ai=not a.no_rewrite, rewrite_human=a.rewrite_human, model=a.model)
+    items = build_items(rows, rewrite_ai=not a.no_rewrite, rewrite_human=a.rewrite_human,
+                        backend=a.rewriter, model=a.model)
     if any(it["condition"].endswith("_rewritten") for it in items):
         add_meaning(items)
 

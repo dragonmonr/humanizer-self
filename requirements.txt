@@ -7,3 +7,4 @@ scikit-learn
 pandas
 requests
 huggingface_hub
+google-genai
