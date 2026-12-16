@@ -1,0 +1,2 @@
+{"id": "ex1", "label": "human", "text": "FORMAT EXAMPLE ONLY. Replace with text a person actually wrote. Put one JSON object per line, with id, label (human or ai) and text."}
+{"id": "ex2", "label": "ai", "text": "FORMAT EXAMPLE ONLY. Replace with text an AI model generated, ideally answering the same prompts as the human rows so topics match."}
