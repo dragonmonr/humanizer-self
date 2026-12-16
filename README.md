@@ -6,7 +6,7 @@ The rewriter makes one editing pass per text and never sees detector scores, so 
 
 ## Run it in Colab (recommended, nothing installed locally)
 
-Open `notebooks/bench_colab.ipynb` in Colab (File → Open notebook → GitHub → `dragonmonr/humanizer-self`), choose a T4 GPU, add `ANTHROPIC_API_KEY` under Secrets, and run all cells.
+Open `notebooks/bench_colab.ipynb` in Colab (File → Open notebook → GitHub → `dragonmonr/humanizer-self`), choose a T4 GPU, add `GEMINI_API_KEY` (free) or `ANTHROPIC_API_KEY` under Secrets, and run all cells.
 
 ## What it measures
 
@@ -33,7 +33,7 @@ Outputs in `results/<run>/`:
 
 ```bash
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=...            # rewriter only; --no-rewrite skips it
+export ANTHROPIC_API_KEY=...            # or GEMINI_API_KEY with --rewriter gemini; --no-rewrite skips the rewriter
 python -m hbench.data_hc3 --subset open_qa --n 50 --out data/hc3_open_qa.jsonl
 python -m hbench.run --data data/hc3_open_qa.jsonl --out results/hc3 --rewrite-human
 ```
