@@ -69,6 +69,20 @@ class GeminiRewriter:
             max_output_tokens=16000,
         )
 
+    def pick_available_model(self) -> str:
+        """Newest stable Gemini Flash model this key can use."""
+        import re
+
+        skip = ("lite", "image", "tts", "audio", "live", "embedding", "exp", "preview")
+        names = [m.name.removeprefix("models/") for m in self.client.models.list()
+                 if "generateContent" in (m.supported_actions or [])]
+        flash = [n for n in names if n.startswith("gemini-") and "flash" in n]
+        stable = [n for n in flash if not any(k in n for k in skip)] or flash
+        if not stable:
+            raise RuntimeError(f"No Gemini Flash model available to this key. Models: {names}")
+        version = lambda n: [float(x) for x in re.findall(r"\d+(?:\.\d+)?", n)[:1]] or [0.0]
+        return max(stable, key=lambda n: (version(n), -len(n)))
+
     def rewrite(self, text: str) -> dict:
         import time
 
@@ -80,6 +94,10 @@ class GeminiRewriter:
                     model=self.model, contents=f"Edit this draft:\n\n{text}", config=self.config)
                 break
             except errors.APIError as e:
+                if e.code == 404 and attempt < self.max_attempts - 1:
+                    old, self.model = self.model, self.pick_available_model()
+                    print(f"  Gemini model {old} not available, switching to {self.model}")
+                    continue
                 if e.code in (429, 500, 503) and attempt < self.max_attempts - 1:
                     wait = min(60, 5 * 2 ** attempt)
                     print(f"  Gemini {e.code}, retrying in {wait}s")
